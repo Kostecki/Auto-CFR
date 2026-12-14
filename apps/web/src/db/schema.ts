@@ -108,6 +108,8 @@ export const runs = sqliteTable("runs", {
 	bookedJson: text("booked_json"),
 	error: text("error"),
 	log: text("log"),
+	// Devices that accepted the run's push notification; null when none was sent.
+	notifiedDevices: integer("notified_devices"),
 });
 
 export const sessions = sqliteTable("sessions", {

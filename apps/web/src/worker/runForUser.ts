@@ -5,7 +5,7 @@ import {
 	formatBookedDa,
 	runBookingAutomation,
 } from "@booking/core/automation";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
 import {
@@ -41,12 +41,6 @@ export async function runForUser(
 	runId: number,
 	dryRun: boolean,
 ): Promise<RunOutcome> {
-	const previous = db
-		.select({ status: runs.status })
-		.from(runs)
-		.where(and(eq(runs.userId, user.id), ne(runs.id, runId)))
-		.orderBy(desc(runs.id))
-		.get();
 	const lines: string[] = [];
 	const log = (line: string) => {
 		lines.push(line);
@@ -129,11 +123,14 @@ export async function runForUser(
 
 		if (booked.length > 0 && !dryRun) {
 			const word = booked.length === 1 ? "træning" : "træninger";
-			await notifyUser(user.id, {
-				title: `Booket ${booked.length} ${word}`,
-				body: booked.map(formatBookedDa).join("\n"),
-				url: "/",
-			});
+			recordNotified(
+				runId,
+				await notifyUser(user.id, {
+					title: `Booket ${booked.length} ${word}`,
+					body: booked.map(formatBookedDa).join("\n"),
+					url: "/",
+				}),
+			);
 		}
 		return "ok";
 	} catch (error) {
@@ -167,25 +164,37 @@ export async function runForUser(
 			.run();
 
 		// Tell the user once when their login stops working (status flips to needs_reauth here),
-		// and about other failures only when the previous run went fine, so a lasting
-		// problem doesn't notify every day.
+		// since runs are paused until they log in again, and about every other failed run.
 		if (!dryRun) {
 			if (reauth && user.status !== "needs_reauth") {
-				await notifyUser(user.id, {
-					title: "Log ind igen",
-					body: message,
-					url: "/login",
-				});
-			} else if (!reauth && previous?.status !== "error") {
-				await notifyUser(user.id, {
-					title: "Booking fejlede",
-					body: message,
-					url: "/history",
-				});
+				recordNotified(
+					runId,
+					await notifyUser(user.id, {
+						title: "Log ind igen",
+						body: message,
+						url: "/login",
+					}),
+				);
+			} else if (!reauth) {
+				recordNotified(
+					runId,
+					await notifyUser(user.id, {
+						title: "Booking fejlede",
+						body: message,
+						url: "/history",
+					}),
+				);
 			}
 		}
 		return isTransient(error) ? "transient_error" : "error";
 	}
+}
+
+function recordNotified(runId: number, devices: number) {
+	db.update(runs)
+		.set({ notifiedDevices: devices })
+		.where(eq(runs.id, runId))
+		.run();
 }
 
 export function loadUser(userId: number): User | undefined {

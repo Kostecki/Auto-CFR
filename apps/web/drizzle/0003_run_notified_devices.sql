@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `notified_devices` integer;
