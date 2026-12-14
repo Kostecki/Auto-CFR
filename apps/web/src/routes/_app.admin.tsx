@@ -225,13 +225,14 @@ function Worker({
 			<SettingsRow
 				label="Booking i gang"
 				right={
-					<Text c="dimmed">
-						{heartbeat?.dailyInProgress
-							? "Ja"
-							: runAllPending
-								? "Starter snart"
-								: "Nej"}
-					</Text>
+					heartbeat?.dailyInProgress ? (
+						<Group gap="xs" wrap="nowrap">
+							<Loader size="xs" />
+							<Text c="dimmed">Kører</Text>
+						</Group>
+					) : (
+						<Text c="dimmed">{runAllPending ? "Starter snart" : "Nej"}</Text>
+					)
 				}
 			/>
 			<SettingsRow
