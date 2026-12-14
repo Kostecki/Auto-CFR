@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
 	type BookingAutomationConfig,
+	BookingRejectedError,
 	BookingVerificationError,
 	bookOrReactivate,
 	occupancy,
@@ -284,6 +285,32 @@ test("bookOrReactivate reuses a cancelled registration", async () => {
 			bookings[0] = { ...bookings[0], status: "SignedUp" };
 			return json(bookings[0]);
 		},
+	);
+});
+
+test("a refused booking names the class and the server's reason", async () => {
+	const reason = "Du kan maksimalt tilmelde dig 5 hold ad gangen.";
+	await withFakeApi(
+		[],
+		schedule,
+		async () => {
+			await assert.rejects(
+				runBookingAutomation(config({ slots })),
+				(error: unknown) => {
+					assert.ok(error instanceof BookingRejectedError);
+					assert.equal(error.status, 400);
+					assert.equal(error.detail, reason);
+					assert.match(error.classLabel, /^WOD 17:30 .*20/);
+					return true;
+				},
+			);
+		},
+		(method, path) =>
+			method === "POST" && path === "/api/Participations"
+				? new Response(JSON.stringify({ status: 400, detail: reason }), {
+						status: 400,
+					})
+				: undefined,
 	);
 });
 

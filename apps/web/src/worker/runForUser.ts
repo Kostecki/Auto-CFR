@@ -1,6 +1,7 @@
 import { ApiError } from "@booking/core/api";
 import {
 	type BookedClass,
+	BookingRejectedError,
 	findCompletedRebooks,
 	formatBookedDa,
 	runBookingAutomation,
@@ -147,12 +148,16 @@ export async function runForUser(
 			});
 		}
 		const reauth = error instanceof NeedsReauthError;
+		const raw = error instanceof Error ? error.message : String(error);
+		// Readable for the notification and history: the class and the server's reason.
 		const message = reauth
 			? "BookingBoard afviste dit login. Log ind igen i appen."
-			: error instanceof Error
-				? error.message
-				: String(error);
-		log(`Error: ${message}`);
+			: error instanceof ApiError && error.detail
+				? error instanceof BookingRejectedError
+					? `${error.classLabel}: ${error.detail}`
+					: error.detail
+				: raw;
+		log(`Error: ${raw}`);
 		db.update(runs)
 			.set({
 				status: "error",

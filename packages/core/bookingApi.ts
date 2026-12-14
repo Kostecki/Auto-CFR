@@ -14,11 +14,23 @@ const BASE_URL =
 /** A non-2xx response from the BookingBoard API. `status` 401 means a bad or expired login. */
 export class ApiError extends Error {
 	readonly status: number;
+	// The server's own explanation (the problem-details `detail`), e.g. why a booking was refused.
+	readonly detail?: string;
 
-	constructor(message: string, status: number) {
+	constructor(message: string, status: number, detail?: string) {
 		super(message);
 		this.name = "ApiError";
 		this.status = status;
+		this.detail = detail;
+	}
+}
+
+function problemDetail(body: string): string | undefined {
+	try {
+		const detail = (JSON.parse(body) as { detail?: unknown })?.detail;
+		return typeof detail === "string" && detail ? detail : undefined;
+	} catch {
+		return undefined;
 	}
 }
 
@@ -57,6 +69,7 @@ async function apiFetch<T>(
 		throw new ApiError(
 			`${method} ${path} failed: ${response.status} ${response.statusText} - ${text}`,
 			response.status,
+			problemDetail(text),
 		);
 	}
 

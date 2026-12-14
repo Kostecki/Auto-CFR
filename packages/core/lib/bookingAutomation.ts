@@ -1,4 +1,5 @@
 import {
+	ApiError,
 	bookClass,
 	getClassDetail,
 	getClasses,
@@ -291,6 +292,17 @@ export async function bookOrReactivate(
 	return { response, verified };
 }
 
+/** BookingBoard refused to book a class; `classLabel` names it, e.g. "WOD 17:30 Tirsdag 5. Januar". */
+export class BookingRejectedError extends ApiError {
+	readonly classLabel: string;
+
+	constructor(classLabel: string, cause: ApiError) {
+		super(cause.message, cause.status, cause.detail);
+		this.name = "BookingRejectedError";
+		this.classLabel = classLabel;
+	}
+}
+
 export class BookingVerificationError extends Error {
 	readonly classId: number;
 
@@ -422,6 +434,8 @@ export async function runBookingAutomation({
 			// Only a requested rebook reuses a cancelled registration.
 			bookings: rebookRequested ? bookings : [],
 		}).catch((error: unknown) => {
+			if (error instanceof ApiError)
+				throw new BookingRejectedError(`${timeLabel} ${labelDa}`, error);
 			if (!(error instanceof BookingVerificationError)) throw error;
 			throw new Error(
 				`Booking verification failed for ${timeLabel} on ${labelEn}`,
