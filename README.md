@@ -90,7 +90,7 @@ Migrations are applied when the server or the worker starts. A dev server that w
 
 This is set up like the other homelab projects:
 
-- CI (`.github/workflows/build-push-image.yml`) tests the code, builds amd64 + arm64 images on native runners, and publishes them to `ghcr.io/kostecki/booking-crossfit`.
+- CI (`.github/workflows/build-push-image.yml`) tests the code, builds amd64 + arm64 images on native runners, and publishes them to `ghcr.io/kostecki/auto-cfr`.
 - Pushes to main are tagged `:latest` and `:sha-<short>`, then deployed through Komodo (`Kostecki/shared-actions` deploy-komodo, over Tailscale).
 - Pushes to other branches publish `:<branch>` and `:sha-<short>` without deploying.
 

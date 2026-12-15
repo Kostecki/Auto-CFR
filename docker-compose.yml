@@ -4,7 +4,7 @@
 # "node" user): sudo chown -R 1000:1000 "$DATA_DIR/data"
 services:
   web:
-    image: ghcr.io/kostecki/booking-crossfit:latest
+    image: ghcr.io/kostecki/auto-cfr:latest
     restart: unless-stopped
     container_name: booking-crossfit
     hostname: booking-crossfit
@@ -35,7 +35,7 @@ services:
       - "nautical-backup.group=booking-crossfit"
 
   worker:
-    image: ghcr.io/kostecki/booking-crossfit:latest
+    image: ghcr.io/kostecki/auto-cfr:latest
     restart: unless-stopped
     container_name: booking-crossfit-worker
     hostname: booking-crossfit-worker
