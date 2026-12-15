@@ -69,10 +69,14 @@ function Classes() {
 	);
 }
 
-// "Fredag 27. November" -> { weekday: "Fre", day: "27" }
+// "Fredag 27. November" -> { weekday: "Fre", day: "27", month: "Nov" }
 function shortDay(dateLabel: string) {
-	const [weekday = "", day = ""] = dateLabel.split(" ");
-	return { weekday: weekday.slice(0, 3), day: day.replace(".", "") };
+	const [weekday = "", day = "", month = ""] = dateLabel.split(" ");
+	return {
+		weekday: weekday.slice(0, 3),
+		day: day.replace(".", ""),
+		month: month.slice(0, 3),
+	};
 }
 
 function DayStrip({
@@ -88,7 +92,7 @@ function DayStrip({
 		<ScrollArea type="never" mb={4}>
 			<Group gap={6} wrap="nowrap">
 				{days.map(({ key, dateLabel }) => {
-					const { weekday, day } = shortDay(dateLabel);
+					const { weekday, day, month } = shortDay(dateLabel);
 					const active = key === selected;
 					return (
 						<UnstyledButton
@@ -114,6 +118,9 @@ function DayStrip({
 							</Text>
 							<Text fw={600} c="inherit">
 								{day}
+							</Text>
+							<Text fz={11} c={active ? "inherit" : "dimmed"}>
+								{month}
 							</Text>
 						</UnstyledButton>
 					);
